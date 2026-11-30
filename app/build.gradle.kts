@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-  namespace = "com.cengiz718.optikokuyucu"
+  namespace = "com.example"
   compileSdk = 37
 
   defaultConfig {
