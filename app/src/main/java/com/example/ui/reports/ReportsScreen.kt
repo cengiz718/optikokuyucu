@@ -20,131 +20,61 @@ import com.example.utils.CsvExporter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsScreen(
-    results: List<ExamResult>
-) {
+fun ReportsScreen(results: List<ExamResult>) {
     val context = LocalContext.current
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Sınav Sonuçları ve Analizler") },
-                actions = {
-                    if (results.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val entities = results.map {
-                                ExamResultEntity(
-                                    examTitle = it.examTitle,
-                                    examDate = it.gradedAt?.toString() ?: "",
-                                    score = it.score,
-                                    studentIdentifier = "${it.studentName} (${it.studentNumber})"
-                                )
-                            }
-                            CsvExporter.exportAndShareResults(context, entities)
-                        }) {
-                            Icon(imageVector = Icons.Default.Share, contentDescription = "CSV Dışa Aktar")
-                        }
-                    }
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Sonuçlar ve Analiz") },
+            actions = {
+                if (results.isNotEmpty()) {
+                    IconButton(onClick = {
+                        CsvExporter.exportAndShareResults(context, results.map {
+                            ExamResultEntity(
+                                examTitle = it.examTitle,
+                                examDate = it.gradedAt?.toString() ?: "",
+                                score = it.score,
+                                studentIdentifier = "${it.studentName} (${it.studentNumber})"
+                            )
+                        })
+                    }) { Icon(Icons.Default.Share, "CSV dışa aktar") }
                 }
-            )
-        }
-    ) { padding ->
+            }
+        )
+    }) { padding ->
         if (results.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Assessment,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Text(
-                        text = "Henüz değerlendirilen sınav sonucu yok.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Assessment, null, Modifier.size(64.dp))
+                    Text("Henüz sonuç yok.")
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Button(
-                        onClick = {
-                            val entities = results.map {
-                                ExamResultEntity(
-                                    examTitle = it.examTitle,
-                                    examDate = it.gradedAt?.toString() ?: "",
-                                    score = it.score,
-                                    studentIdentifier = "${it.studentName} (${it.studentNumber})"
-                                )
-                            }
-                            CsvExporter.exportAndShareResults(context, entities)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(imageVector = Icons.Default.Share, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("CSV Raporunu Dışa Aktar ve Paylaş")
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Genel özet", fontWeight = FontWeight.Bold)
+                            val avg = results.map { it.score }.average()
+                            val avgNet = results.map { it.net }.average()
+                            Text("Kayıt: ${results.size} • Ortalama puan: %.2f • Ortalama net: %.2f".format(avg, avgNet))
+                        }
                     }
                 }
-
                 items(results) { result ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = CardDefaults.outlinedCardBorder(),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = result.examTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (result.score >= 50.0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                                ) {
-                                    Text(
-                                        text = "Puan: %.1f".format(result.score),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(result.examTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("${result.studentName} • ${result.studentNumber}")
                                 }
+                                Text("%.1f".format(result.score), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             }
-                            Text(
-                                text = "Öğrenci: ${result.studentName} (${result.studentNumber})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "Doğru: ${result.correctCount} | Yanlış: ${result.incorrectCount} | Boş: ${result.emptyCount}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("Doğru: ${result.correctCount} • Yanlış: ${result.incorrectCount} • Boş: ${result.emptyCount} • Net: %.2f".format(result.net))
+                            if (result.confidence > 0) {
+                                Text("OMR güveni: %d%%".format((result.confidence * 100).toInt()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("Cevaplar: ${result.studentAnswers}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
