@@ -17,6 +17,7 @@ import com.example.ui.reports.ReportsScreen
 import com.example.ui.scanner.AiScannerViewModel
 import com.example.ui.scanner.ExamScannerScreen
 import com.example.ui.students.StudentsScreen
+import com.example.ui.templates.OpticalFormsScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +30,7 @@ fun MainScreen(
     scannerViewModel: AiScannerViewModel
 ) {
     var selectedTabItem by remember { mutableStateOf(0) }
+    var showAi by remember { mutableStateOf(false) }
     val aiAssistantViewModel: AiAssistantViewModel = viewModel()
 
     val exams by repository.observeExams(userId).collectAsState(initial = emptyList())
@@ -38,86 +40,49 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Test Plus - Öğretmen Portalı") },
+                title = { Text(if (showAi) "AI Öğretmen Asistanı" else "Optik Okuyucu Pro") },
                 actions = {
-                    IconButton(onClick = onSignOut) {
-                        Icon(imageVector = Icons.Default.Logout, contentDescription = "Çıkış Yap")
+                    IconButton(onClick = { showAi = !showAi }) {
+                        Icon(Icons.Default.AutoAwesome, "Yapay zeka asistanı")
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                    IconButton(onClick = onSignOut) {
+                        Icon(Icons.Default.Logout, "Çıkış yap")
+                    }
+                }
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = selectedTabItem == 0,
-                    onClick = { selectedTabItem = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = "Ana Sayfa") },
-                    label = { Text("Ana Sayfa") }
-                )
-                NavigationBarItem(
-                    selected = selectedTabItem == 1,
-                    onClick = { selectedTabItem = 1 },
-                    icon = { Icon(Icons.Default.Description, contentDescription = "Sınavlar") },
-                    label = { Text("Sınavlar") }
-                )
-                NavigationBarItem(
-                    selected = selectedTabItem == 2,
-                    onClick = { selectedTabItem = 2 },
-                    icon = { Icon(Icons.Default.People, contentDescription = "Öğrenciler") },
-                    label = { Text("Öğrenciler") }
-                )
-                NavigationBarItem(
-                    selected = selectedTabItem == 3,
-                    onClick = { selectedTabItem = 3 },
-                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = "Tarayıcı") },
-                    label = { Text("Tarayıcı") }
-                )
-                NavigationBarItem(
-                    selected = selectedTabItem == 4,
-                    onClick = { selectedTabItem = 4 },
-                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "Yapay Zeka") },
-                    label = { Text("Yapay Zeka") }
-                )
-                NavigationBarItem(
-                    selected = selectedTabItem == 5,
-                    onClick = { selectedTabItem = 5 },
-                    icon = { Icon(Icons.Default.Assessment, contentDescription = "Raporlar") },
-                    label = { Text("Raporlar") }
-                )
+            if (!showAi) {
+                NavigationBar {
+                    NavigationBarItem(selectedTabItem == 0, { selectedTabItem = 0 }, { Icon(Icons.Default.Home, null) }, label = { Text("Ana") })
+                    NavigationBarItem(selectedTabItem == 1, { selectedTabItem = 1 }, { Icon(Icons.Default.Description, null) }, label = { Text("Sınav") })
+                    NavigationBarItem(selectedTabItem == 2, { selectedTabItem = 2 }, { Icon(Icons.Default.People, null) }, label = { Text("Öğrenci") })
+                    NavigationBarItem(selectedTabItem == 3, { selectedTabItem = 3 }, { Icon(Icons.Default.CameraAlt, null) }, label = { Text("Tara") })
+                    NavigationBarItem(selectedTabItem == 4, { selectedTabItem = 4 }, { Icon(Icons.Default.Print, null) }, label = { Text("Form") })
+                    NavigationBarItem(selectedTabItem == 5, { selectedTabItem = 5 }, { Icon(Icons.Default.Assessment, null) }, label = { Text("Rapor") })
+                }
             }
         }
     ) { padding ->
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (selectedTabItem) {
-                0 -> DashboardScreen(
-                    exams = exams,
-                    students = students,
-                    results = results,
-                    onNavigateToExams = { selectedTabItem = 1 },
-                    onNavigateToStudents = { selectedTabItem = 2 },
-                    onNavigateToScanner = { selectedTabItem = 3 },
-                    onNavigateToForms = { selectedTabItem = 4 },
-                    onNavigateToReports = { selectedTabItem = 5 }
-                )
-                1 -> ExamsScreen(userId = userId, exams = exams, repository = repository)
-                2 -> StudentsScreen(userId = userId, students = students, repository = repository)
-                3 -> ExamScannerScreen(
-                    userId = userId,
-                    exams = exams,
-                    students = students,
-                    repository = repository,
-                    viewModel = scannerViewModel
-                )
-                4 -> AiAssistantScreen(viewModel = aiAssistantViewModel)
-                5 -> ReportsScreen(results = results)
+        Surface(Modifier.fillMaxSize().padding(padding)) {
+            if (showAi) {
+                AiAssistantScreen(viewModel = aiAssistantViewModel)
+            } else {
+                when (selectedTabItem) {
+                    0 -> DashboardScreen(
+                        exams = exams, students = students, results = results,
+                        onNavigateToExams = { selectedTabItem = 1 },
+                        onNavigateToStudents = { selectedTabItem = 2 },
+                        onNavigateToScanner = { selectedTabItem = 3 },
+                        onNavigateToForms = { selectedTabItem = 4 },
+                        onNavigateToReports = { selectedTabItem = 5 }
+                    )
+                    1 -> ExamsScreen(userId, exams, repository)
+                    2 -> StudentsScreen(userId, students, repository)
+                    3 -> ExamScannerScreen(userId, exams, students, repository, scannerViewModel)
+                    4 -> OpticalFormsScreen()
+                    5 -> ReportsScreen(results)
+                }
             }
         }
     }
