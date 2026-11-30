@@ -78,6 +78,7 @@ class TestRepository(context: Context) {
                     .document(local.id).set(local).await()
             }.onFailure { Log.w("TestRepository", "Exam saved locally; cloud sync failed.", it) }
         }
+        Unit
     }
 
     suspend fun deleteExam(userId: String, examId: String): Result<Unit> = runCatching {
@@ -89,6 +90,7 @@ class TestRepository(context: Context) {
                 db.collection("users").document(userId).collection("exams").document(examId).delete().await()
             }.onFailure { Log.w("TestRepository", "Local exam deleted; cloud delete failed.", it) }
         }
+        Unit
     }
 
     fun observeStudents(userId: String): Flow<List<Student>> = callbackFlow {
@@ -130,6 +132,7 @@ class TestRepository(context: Context) {
                     .document(local.id).set(local).await()
             }.onFailure { Log.w("TestRepository", "Student saved locally; cloud sync failed.", it) }
         }
+        Unit
     }
 
     suspend fun deleteStudent(userId: String, studentId: String): Result<Unit> = runCatching {
@@ -141,6 +144,7 @@ class TestRepository(context: Context) {
                 db.collection("users").document(userId).collection("students").document(studentId).delete().await()
             }.onFailure { Log.w("TestRepository", "Local student deleted; cloud delete failed.", it) }
         }
+        Unit
     }
 
     fun observeResults(userId: String): Flow<List<ExamResult>> = callbackFlow {
@@ -218,7 +222,7 @@ class TestRepository(context: Context) {
                     optionCount = o.optInt("optionCount", 5),
                     negativePerWrong = o.optDouble("negativePerWrong", 0.25),
                     answerKey = o.optString("answerKey"),
-                    createdAt = o.optLong("createdAt").takeIf { it > 0L }?.let(::Date)
+                    createdAt = o.optLong("createdAt").takeIf { it > 0L }?.let { Date(it) }
                 ))
             }
         }
