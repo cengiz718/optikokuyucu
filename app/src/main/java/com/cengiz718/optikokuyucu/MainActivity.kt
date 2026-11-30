@@ -202,7 +202,7 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
                         Thread {
                             try {
                                 val r = OmrEngine.read(file, questionCount, Storage(context).answerKey)
-                                runOnUiThread { busy = false; onResult(r) }
+                                android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; onResult(r) }
                             } catch (e: Exception) {
                                 runOnUiThread {
                                     busy = false
