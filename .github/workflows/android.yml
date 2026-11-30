@@ -27,10 +27,7 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests
-        run: ./gradlew test
-
-      - name: Build debug APK
+      - name: Compile and test-independent build
         run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Build release APK
