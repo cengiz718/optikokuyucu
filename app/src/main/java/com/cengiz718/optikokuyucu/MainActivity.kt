@@ -89,7 +89,11 @@ class MainActivity : ComponentActivity() {
                 "settings" -> SettingsScreen(questionCount,
                     { questionCount = it; storage.questionCount = it },
                     answerKey,
-                    { answerKey = it.uppercase(Locale("tr")).filter { c -> c in "ABCDE" }; storage.answerKey = answerKey },
+                    { value ->
+                        val normalized = value.uppercase(Locale("tr")).filter { ch -> ch in "ABCDE" }
+                        answerKey = normalized
+                        storage.answerKey = normalized
+                    },
                     { screen = "home" })
                 else -> HomeScreen(Modifier.padding(pad), student, { student = it }, exam, { exam = it },
                     questionCount, answerKey,
@@ -212,7 +216,7 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
                         }.start()
                     }
                 })
-        }, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) {
+        }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) {
             Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(8.dp)); Text(if (busy) "OKUNUYOR..." else "OKUT")
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Text("Geri") }
