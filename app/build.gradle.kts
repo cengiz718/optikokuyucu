@@ -8,12 +8,12 @@ plugins {
 
 android {
   namespace = "com.cengiz718.optikokuyucu"
-  compileSdk = 36
+  compileSdk = 37
 
   defaultConfig {
     applicationId = "com.cengiz718.optikokuyucu"
     minSdk = 24
-    targetSdk = 36
+    targetSdk = 37
     versionCode = 30
     versionName = "3.0.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
