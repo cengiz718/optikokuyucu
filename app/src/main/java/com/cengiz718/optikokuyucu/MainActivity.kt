@@ -57,7 +57,11 @@ class MainActivity : ComponentActivity() {
         var history by remember { mutableStateOf(storage.history()) }
 
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) Toast.makeText(context, "Kamera izni gerekli.", Toast.LENGTH_LONG).show()
+            if (granted) {
+                screen = "scan"
+            } else {
+                Toast.makeText(context, "Kamera izni verilmedi. Telefon Ayarları > Uygulamalar > Optik Okuyucu > İzinler bölümünden kamerayı açın.", Toast.LENGTH_LONG).show()
+            }
         }
 
         Scaffold(topBar = {
@@ -138,17 +142,38 @@ private fun HomeScreen(
 @Composable
 private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Unit, onResult: (OmrResult) -> Unit) {
     val context = LocalContext.current
-    val previewView = remember { PreviewView(context) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val previewView = remember { PreviewView(context).apply {
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        scaleType = PreviewView.ScaleType.FILL_CENTER
+    } }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var cameraError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        val provider = ProcessCameraProvider.getInstance(context).get()
-        val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-        val imageCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
-        capture = imageCapture
-        provider.unbindAll()
-        provider.bindToLifecycle(context as androidx.lifecycle.LifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+    DisposableEffect(previewView, lifecycleOwner) {
+        val future = ProcessCameraProvider.getInstance(context)
+        val listener = Runnable {
+            try {
+                val provider = future.get()
+                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                val imageCapture = ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setTargetRotation(previewView.display?.rotation ?: android.view.Surface.ROTATION_0)
+                    .build()
+                provider.unbindAll()
+                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+                capture = imageCapture
+                cameraError = null
+            } catch (e: Exception) {
+                cameraError = "Kamera başlatılamadı: " + (e.cause?.message ?: e.message ?: "Bilinmeyen hata")
+            }
+        }
+        future.addListener(listener, ContextCompat.getMainExecutor(context))
+        onDispose {
+            try { future.get().unbindAll() } catch (_: Exception) {}
+            capture = null
+        }
     }
 
     Box(modifier.fillMaxSize()) {
@@ -156,7 +181,11 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
         Box(Modifier.fillMaxWidth().height(64.dp).background(Color.Black.copy(alpha = .55f)).align(Alignment.TopCenter).padding(12.dp)) {
             Text("Formu çerçeveye tam yerleştirin • " + questionCount + " soru", color = Color.White)
         }
-        Button(enabled = !busy, onClick = {
+        cameraError?.let { message ->
+            Text(message, color = Color.White, modifier = Modifier.align(Alignment.Center)
+                .background(Color.Red.copy(alpha = .85f)).padding(16.dp))
+        }
+        Button(enabled = !busy && capture != null, onClick = {
             val imageCapture = capture ?: return@Button
             busy = true
             val file = File(context.cacheDir, "scan_" + System.currentTimeMillis() + ".jpg")
@@ -186,6 +215,9 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
             Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(8.dp)); Text(if (busy) "OKUNUYOR..." else "OKUT")
         }
         OutlinedButton(onClick = onBack, Modifier.align(Alignment.TopStart).padding(12.dp)) { Text("Geri") }
+        if (capture == null && cameraError == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        }
     }
 }
 
