@@ -132,11 +132,11 @@ private fun HomeScreen(
         OutlinedTextField(student, setStudent, Modifier.fillMaxWidth(), label = { Text("Öğrenci adı") })
         OutlinedTextField(exam, setExam, Modifier.fillMaxWidth(), label = { Text("Sınav adı") })
         Text("Soru: " + questionCount + "  |  Anahtar: " + key.length + "/" + questionCount)
-        Button(onClick = onScan, Modifier.fillMaxWidth(), enabled = key.length >= questionCount) {
+        Button(onClick = onScan, modifier = Modifier.fillMaxWidth(), enabled = key.length >= questionCount) {
             Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(8.dp)); Text("FORMU TARA")
         }
         if (key.length < questionCount) Text("Önce cevap anahtarını girin.")
-        OutlinedButton(onClick = onSettings, Modifier.fillMaxWidth()) { Text("Cevap anahtarı / ayarlar") }
+        OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) { Text("Cevap anahtarı / ayarlar") }
     }
 }
 
@@ -215,7 +215,7 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
         }, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) {
             Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(8.dp)); Text(if (busy) "OKUNUYOR..." else "OKUT")
         }
-        OutlinedButton(onClick = onBack, Modifier.align(Alignment.TopStart).padding(12.dp)) { Text("Geri") }
+        OutlinedButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) { Text("Geri") }
         if (capture == null && cameraError == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
@@ -234,7 +234,7 @@ private fun ResultScreen(r: OmrResult?, onBack: () -> Unit) {
             HorizontalDivider()
             Text(r.answers.mapIndexed { i, a -> (i + 1).toString() + ":" + (a ?: "-") }.joinToString("   "))
         }
-        Button(onClick = onBack, Modifier.fillMaxWidth()) { Text("Ana sayfa") }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Ana sayfa") }
     }
 }
 
@@ -257,7 +257,7 @@ private fun HistoryScreen(records: List<ScanRecord>, onBack: () -> Unit, onCsv: 
                 }
             }
         }
-        Button(onClick = onBack, Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Geri") }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Geri") }
     }
 }
 
@@ -275,6 +275,6 @@ private fun SettingsScreen(
         }
         OutlinedTextField(key, setKey, Modifier.fillMaxWidth().height(150.dp), label = { Text("Cevap anahtarı (A-E)") },
             supportingText = { Text("Örnek: ABCDEABCDE... • " + count + " karakter") })
-        Button(onClick = onBack, Modifier.fillMaxWidth()) { Text("Kaydet ve geri dön") }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Kaydet ve geri dön") }
     }
 }
