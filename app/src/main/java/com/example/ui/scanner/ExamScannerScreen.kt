@@ -49,7 +49,7 @@ fun ExamScannerScreen(
     var examExpanded by remember { mutableStateOf(false) }
     var studentExpanded by remember { mutableStateOf(false) }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+    val imagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             capturedBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri))
@@ -120,7 +120,7 @@ fun ExamScannerScreen(
                 Button(onClick = { showCameraView = true }, Modifier.weight(1f)) {
                     Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(6.dp)); Text("Kamera")
                 }
-                OutlinedButton(onClick = { imagePickerLauncher.launch(ActivityResultContracts.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) {
+                OutlinedButton(onClick = { imagePickerLauncher.launch("image/*") }, Modifier.weight(1f)) {
                     Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text("Galeri")
                 }
             }
