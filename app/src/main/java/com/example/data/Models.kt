@@ -13,9 +13,17 @@ data class Exam(
     val subject: String = "",
     val date: String = "",
     val totalQuestions: Int = 20,
-    val answerKey: String = "", // e.g. "A,B,C,D,E,A,B,C,D,E,..."
+    val optionCount: Int = 5,
+    val negativePerWrong: Double = 0.25,
+    val answerKey: String = "",
     @ServerTimestamp val createdAt: Date? = null
-)
+) {
+    fun normalizedKey(): List<Char> =
+        answerKey.uppercase()
+            .filter { it in "ABCDE" }
+            .take(totalQuestions)
+            .toList()
+}
 
 @IgnoreExtraProperties
 data class Student(
@@ -40,6 +48,8 @@ data class ExamResult(
     val correctCount: Int = 0,
     val incorrectCount: Int = 0,
     val emptyCount: Int = 0,
-    val studentAnswers: String = "", // e.g. "A,B,C,X,E..."
+    val net: Double = 0.0,
+    val confidence: Double = 0.0,
+    val studentAnswers: String = "",
     @ServerTimestamp val gradedAt: Date? = null
 )
