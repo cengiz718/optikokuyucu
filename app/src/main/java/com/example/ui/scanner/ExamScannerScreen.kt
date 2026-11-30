@@ -8,7 +8,6 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,19 +41,15 @@ fun ExamScannerScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-
     var selectedExam by remember { mutableStateOf<Exam?>(null) }
     var selectedStudent by remember { mutableStateOf<Student?>(null) }
     var manualAnswers by remember { mutableStateOf("") }
     var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showCameraView by remember { mutableStateOf(false) }
-
     var examExpanded by remember { mutableStateOf(false) }
     var studentExpanded by remember { mutableStateOf(false) }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
+    val imagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
             capturedBitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri))
@@ -66,228 +62,124 @@ fun ExamScannerScreen(
 
     if (showCameraView) {
         CameraCaptureView(
-            onImageCaptured = { bitmap ->
-                capturedBitmap = bitmap
-                showCameraView = false
-            },
-            onClose = {
-                showCameraView = false
-            }
+            onImageCaptured = { bitmap -> capturedBitmap = bitmap; showCameraView = false },
+            onClose = { showCameraView = false }
         )
         return
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Optik Sınav Tarayıcı & Yapay Zeka Notlandırma") })
-        }
-    ) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Optik Form Tarama") }) }) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Exam Dropdown
-            ExposedDropdownMenuBox(
-                expanded = examExpanded,
-                onExpandedChange = { examExpanded = it }
-            ) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Offline OMR okuyucu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Kamera görüntüsü cihaz üzerinde hizalanır ve işaretler cevap anahtarıyla karşılaştırılır. İnternet gerekmez.")
+                }
+            }
+
+            ExposedDropdownMenuBox(examExpanded, { examExpanded = it }) {
                 OutlinedTextField(
-                    value = selectedExam?.title ?: "Sınav Seçin",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Sınav") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = examExpanded) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor()
+                    value = selectedExam?.let { "${it.title} • ${it.totalQuestions} soru • ${it.optionCount} şık" } ?: "",
+                    onValueChange = {}, readOnly = true, label = { Text("Sınav") },
+                    placeholder = { Text("Sınav seçin") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(examExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
                 )
-                ExposedDropdownMenu(
-                    expanded = examExpanded,
-                    onDismissRequest = { examExpanded = false }
-                ) {
+                ExposedDropdownMenu(examExpanded, { examExpanded = false }) {
                     exams.forEach { exam ->
                         DropdownMenuItem(
-                            text = { Text(exam.title) },
-                            onClick = {
-                                selectedExam = exam
-                                examExpanded = false
-                            }
+                            text = { Text("${exam.title} (${exam.totalQuestions} soru)") },
+                            onClick = { selectedExam = exam; examExpanded = false }
                         )
                     }
                 }
             }
 
-            // Student Dropdown
-            ExposedDropdownMenuBox(
-                expanded = studentExpanded,
-                onExpandedChange = { studentExpanded = it }
-            ) {
+            ExposedDropdownMenuBox(studentExpanded, { studentExpanded = it }) {
                 OutlinedTextField(
-                    value = selectedStudent?.let { "${it.name} (${it.studentNumber})" } ?: "Öğrenci Seçin",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Öğrenci") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = studentExpanded) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor()
+                    value = selectedStudent?.let { "${it.name} (${it.studentNumber})" } ?: "",
+                    onValueChange = {}, readOnly = true, label = { Text("Öğrenci") },
+                    placeholder = { Text("Öğrenci seçin") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(studentExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
                 )
-                ExposedDropdownMenu(
-                    expanded = studentExpanded,
-                    onDismissRequest = { studentExpanded = false }
-                ) {
+                ExposedDropdownMenu(studentExpanded, { studentExpanded = false }) {
                     students.forEach { student ->
                         DropdownMenuItem(
-                            text = { Text("${student.name} (${student.studentNumber})") },
-                            onClick = {
-                                selectedStudent = student
-                                studentExpanded = false
-                            }
+                            text = { Text("${student.name} • ${student.studentNumber}") },
+                            onClick = { selectedStudent = student; studentExpanded = false }
                         )
                     }
                 }
             }
 
-            // Manual Answers Input
-            OutlinedTextField(
-                value = manualAnswers,
-                onValueChange = { manualAnswers = it },
-                label = { Text("Manuel Cevaplar (İsteğe bağlı örn. A,B,C,D...)") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // CameraX & Gallery Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = { showCameraView = true },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Kamerayı Aç")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { showCameraView = true }, Modifier.weight(1f)) {
+                    Icon(Icons.Default.CameraAlt, null); Spacer(Modifier.width(6.dp)); Text("Kamera")
                 }
-                OutlinedButton(
-                    onClick = {
-                        imagePickerLauncher.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly
-                            )
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(imageVector = Icons.Default.PhotoLibrary, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Galeri")
+                OutlinedButton(onClick = { imagePickerLauncher.launch(ActivityResultContracts.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) {
+                    Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text("Galeri")
                 }
             }
 
             if (capturedBitmap != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        bitmap = capturedBitmap!!.asImageBitmap(),
-                        contentDescription = "Çekilen Optik Form",
-                        modifier = Modifier.fillMaxSize()
-                    )
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Image(bitmap = capturedBitmap!!.asImageBitmap(), contentDescription = "Optik form önizleme", modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(10.dp)))
+                        TextButton(onClick = { capturedBitmap = null }) {
+                            Icon(Icons.Default.DeleteSweep, null); Spacer(Modifier.width(4.dp)); Text("Görüntüyü temizle")
+                        }
+                    }
                 }
             }
 
+            OutlinedTextField(
+                value = manualAnswers,
+                onValueChange = { manualAnswers = it },
+                label = { Text("Manuel cevaplar (yedek yöntem)") },
+                placeholder = { Text("A,B,C,D,E,...") },
+                supportingText = { Text("Kamera kullanılamazsa cevapları virgülle girerek değerlendirebilirsiniz.") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             when (val state = uiState) {
-                is ScanUiState.Scanning -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            CircularProgressIndicator()
-                            Text(
-                                text = "Gemini AI optik formu tarıyor ve değerlendiriyor...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                ScanUiState.Scanning -> {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Form analiz ediliyor…")
                 }
                 is ScanUiState.Success -> {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                Text(
-                                    text = "Değerlendirme Başarıyla Tamamlandı!",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CheckCircle, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Okuma tamamlandı", fontWeight = FontWeight.Bold)
                             }
-                            Text("Öğrenci: ${state.result.studentName}")
-                            Text("Puan: %.1f / 100".format(state.result.score), fontWeight = FontWeight.Bold)
-                            Text("Doğru: ${state.result.correctCount} | Yanlış: ${state.result.incorrectCount} | Boş: ${state.result.emptyCount}")
+                            Text("Puan: %.2f • Net: %.2f".format(state.result.score, state.result.net), fontWeight = FontWeight.Bold)
+                            Text("Doğru: ${state.result.correctCount} • Yanlış: ${state.result.incorrectCount} • Boş: ${state.result.emptyCount}")
+                            Text("Güven: %d".format((state.result.confidence * 100).toInt()))
+                            state.warnings.forEach { Text("• ${it}", color = MaterialTheme.colorScheme.error) }
                         }
                     }
                 }
-                is ScanUiState.Error -> {
-                    Text(
-                        text = "Hata: ${state.message}",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                else -> {}
+                is ScanUiState.Error -> Text("Hata: ${state.message}", color = MaterialTheme.colorScheme.error)
+                ScanUiState.Idle -> Unit
             }
 
             Button(
                 onClick = {
-                    if (selectedExam != null && selectedStudent != null) {
-                        viewModel.gradeExamPaper(
-                            userId = userId,
-                            exam = selectedExam!!,
-                            student = selectedStudent!!,
-                            bitmap = capturedBitmap,
-                            manualAnswers = manualAnswers.ifBlank { null },
-                            repository = repository,
-                            onSaved = {}
-                        )
+                    val exam = selectedExam
+                    val student = selectedStudent
+                    if (exam != null && student != null) {
+                        viewModel.gradeExamPaper(userId, exam, student, capturedBitmap, manualAnswers.ifBlank { null }, repository) {}
                     }
                 },
-                enabled = selectedExam != null && selectedStudent != null && uiState !is ScanUiState.Scanning,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-            ) {
-                Text(
-                    text = "Sınav Kağıdını Değerlendir",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                enabled = selectedExam != null && selectedStudent != null && (capturedBitmap != null || manualAnswers.isNotBlank()) && uiState !is ScanUiState.Scanning,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) { Text("FORMU OKU VE SONUCU KAYDET", fontWeight = FontWeight.Bold) }
         }
     }
 }
