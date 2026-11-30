@@ -7,7 +7,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.firebase.Firebase
 import com.google.firebase.auth.AuthCredential
@@ -51,7 +50,8 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val webClientId = context.getString(R.string.default_web_client_id)
+                val clientIdRes = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+                val webClientId = if (clientIdRes != 0) context.getString(clientIdRes) else ""
                 if (webClientId.isBlank()) {
                     _authState.value = AuthState.Error("Google oturum açma yapılandırması eksik. Firebase web client ID eklenmelidir.")
                     return@launch
