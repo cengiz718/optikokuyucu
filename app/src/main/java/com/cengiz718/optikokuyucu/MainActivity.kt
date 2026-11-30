@@ -204,7 +204,7 @@ private fun ScanScreen(modifier: Modifier, questionCount: Int, onBack: () -> Uni
                                 val r = OmrEngine.read(file, questionCount, Storage(context).answerKey)
                                 android.os.Handler(android.os.Looper.getMainLooper()).post { busy = false; onResult(r) }
                             } catch (e: Exception) {
-                                runOnUiThread {
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
                                     busy = false
                                     Toast.makeText(context, e.message ?: "Okuma hatası", Toast.LENGTH_LONG).show()
                                 }
