@@ -52,6 +52,10 @@ class AuthViewModel : ViewModel() {
             _isLoading.value = true
             try {
                 val webClientId = context.getString(R.string.default_web_client_id)
+                if (webClientId.isBlank()) {
+                    _authState.value = AuthState.Error("Google oturum açma yapılandırması eksik. Firebase web client ID eklenmelidir.")
+                    return@launch
+                }
                 val googleIdOption = GetSignInWithGoogleOption.Builder(webClientId)
                     .build()
 
