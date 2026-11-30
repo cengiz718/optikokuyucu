@@ -1,0 +1,6 @@
+{
+  "name": "Test Plus",
+  "description": "Optical Mark Recognition (OMR) exam reader and automated grading app for teachers powered by Gemini AI and Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
