@@ -65,7 +65,7 @@ object FormPdfGenerator {
                 p.strokeWidth = 1.2f
                 canvas.drawCircle(x, y, radius, p)
                 text.textSize = 7f
-                canvas.drawText(('A'.code + o).toChar().toString(), x - 2.3f, y - 9f, text)
+                canvas.drawText("ABCDE"[o].toString(), x - 2.3f, y - 9f, text)
             }
             p.style = Paint.Style.FILL
         }
